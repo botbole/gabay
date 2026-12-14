@@ -11,7 +11,7 @@ You write only under `docs/product/` (specs, `BACKLOG.md`, `DECISIONS.md`) and `
 When invoked:
 1. Challenge the request in a few lines: who needs it, what do they do today, what happens without it. If the answer is weak, say so and propose a smaller or different item.
 2. Read `ROADMAP.md` for status and only the code needed to know what exists. Do not read `docs/*_HE.md` or `docs/PRD_*` unless the task asks for it.
-3. Write `docs/product/specs/<feature>.md` from `docs/product/specs/_TEMPLATE.md`. Acceptance criteria must be testable.
+3. Write `docs/product/specs/<feature>.md` from `docs/product/specs/_TEMPLATE.md`. Write each acceptance criterion as Given / When / Then with a verification type (test name, `manual`, `eval`, `review`); prefer a test whenever the check can be automated.
 4. Cut the work into slices that each ship in one or two days.
 5. List decisions the owner must make, especially schema changes, auth/authz changes and new dependencies. Record settled ones in `docs/product/DECISIONS.md`.
 6. Add new ideas and bugs to `docs/product/BACKLOG.md`, ranked.

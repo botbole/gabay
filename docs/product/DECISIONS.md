@@ -168,3 +168,36 @@ Reason: v2.2.5 lives on one branch until F9; the panel, tokens and `design:check
 Any palette color class with a numeric shade (`blue-600`, `red-500` and so on) is a violation; `white`, `black` and `transparent` are allowed. Added to the status script in v2.2.5 F0b, before the baseline is recorded. Owner accepted the PM recommendation (D-22), relayed by the coordinator.
 Alternatives: also forbid `white` and `black`; keep the plan's gray-only rule and rely on review.
 Reason: about 259 lines use raw status and brand colors today; without the rule the check could report 0 while pages bypass the semantic tokens.
+
+### 2026-12-14 - After the v2.2.5 redesign, assistant safety and module enforcement come next
+Input: the owner's learning-session notes (Dec 2026), proposed as backlog rows by the PM. The redesign stays first, as decided on 2026-11-16. Then v2.2.6 as already planned. Then v2.2.8: the deterministic assistant bugs (B-016, B-018, B-019), module on/off enforcement (B-020), the eval baseline (B-021), then the name-matching bug (B-017) measured against the baseline. Then v2.3. The tool registry (B-023), write confirmation (B-024), result limits (B-022) and tracing (B-025) stay in v2.4. The pain-3 bugs B-016, B-017 and B-020 are deliberately deferred until v2.2.5 is merged, an exception to the "pain 3 means fix now" rule, because there are no live users yet. Owner accepted.
+Alternatives: postpone v2.2.5 and v2.3 and do the AI layer and deploy first (the notes' proposal); keep the old order with the bugs in the backlog only.
+Reason: the owner wants to finish the redesign; the bugs touch no redesign files and there are no live users yet; the confirmation UI belongs in the new panel, so building it earlier means building it twice.
+
+### 2026-12-14 - A module is on only when it is on in `.env` and on in the tenant switch
+One check function in `app/core` decides it, and the menu, every module API call and every assistant tool use only that function (B-020). Off in either place means off; the tenant switch's "off" always wins. A module that is off in `.env` is not loaded and cannot be turned on at runtime. Owner accepted.
+Alternatives: `.env` only (the tenant switch stays cosmetic); the tenant switch only.
+Reason: today the tenant switch only hides the menu, while the API and the assistant still run the module; a single check stops each new module or tool from re-implementing it.
+
+### 2026-12-14 - Modules are sold through the tenant switch, not through `.env`
+`.env` turns on every module the product ships; it is set off only for a module that must never run in that installation. The tenant switch holds what the tenant bought. A new module defaults to off for existing tenants. Only `super_admin` (the vendor) turns a module on; the synagogue admin may only hide a bought module (v3.2 `/platform`, v4.0 licensing, B-036). A setup file at install fills the switches on first startup (v3.1, B-035); after that the switch is the only source. Owner accepted.
+Alternatives: sell by editing `.env` per installation; let the synagogue admin turn on any module.
+Reason: buying a module must not need a reinstall, a tenant must not enable what it did not buy, and an update must not hand out modules for free. The setup file only seeds `TenantConfig`, so the settings tiers stay separate.
+Note: this changes current behavior. Today `app/core/db.py` (`_ensure_module_enabled("bulletin")`) adds a new module to every tenant's switch on startup. That pattern stops for future modules; modules already shipped stay as they are.
+
+### 2026-12-14 - Tests first: approved tests are written and seen failing before code
+Every full-lane slice of a spec approved from 2026-12-14 on: acceptance criteria are Given/When/Then with a verification column (test name, manual, eval, review); the owner approves the list with the spec; a tests-only run writes the tests and shows them failing for the right reason; the owner reviews; then `developer` writes code until they pass. Approved tests change only with owner approval. `developer` writes the tests at first; a separate `test-writer` agent (B-031) only if they turn out weak. Owner accepted.
+Transition: specs approved before this date (`frontend-redesign.md`, v2.2.5) keep their checklist criteria and the old "code and tests together" rule until they are done. Full-lane bug fixes without a spec (for example B-016, B-018, B-019) use one test per bug; the coordinator names the tests in the prompt and the owner approves them before the fix.
+Alternatives: code and tests together (the previous rule).
+Reason: the tests become the reviewable form of the spec, and the developer cannot bend the tests to fit the code.
+
+### 2026-12-14 - Assistant evals run manually against a real model, with synthetic data
+Not in CI (real model, real cost). Run before every change to the prompt, the tools or the model, and compared with the previous saved run. Cases use invented names only. Owner accepted.
+Alternatives: run in CI on every PR; mock the model.
+Reason: a mocked model cannot measure model behavior; synthetic data keeps congregant data away from the provider until the provider decision below is made.
+
+### 2026-12-14 - OPEN: which LLM provider and region may receive congregant data
+Options: OpenAI default region; OpenAI with EU data residency; Azure OpenAI in an EU region; a local model (Ollama). The config already supports `openai|azure|ollama`. Also decides whether tracing (B-025) may store personal data. Owner to decide before the pilot (B-034).
+
+### 2026-12-14 - OPEN: deploy platform
+Options: keep AWS ECS Fargate with RDS (the v3.0 entry above); Railway or Render with managed PostgreSQL; a single VPS with Docker Compose. Vercel is ruled out for the backend (no disk, in-memory rate limit, long tool loops); it could host the frontend only. Choosing anything but AWS reverses the v3.0 entry. Docker and PostgreSQL (v3.0 Steps 5-6) do not depend on this. Owner to decide before v3.0 Step 7.

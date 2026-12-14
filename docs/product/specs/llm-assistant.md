@@ -12,6 +12,14 @@ Finding a record or making a change means knowing which page and which form to u
 ## User story
 As a gabai, I want to ask questions and make changes in Hebrew in a chat, so that I can work without navigating menus.
 
+## Success check
+Added 2026-12-14. Targets, measured by the assistant evals (`specs/assistant-evals.md`, backlog B-021) and, once it exists, tracing (B-025):
+- Tool choice: the right tool on at least 90% of the eval cases.
+- Arguments: the expected fields correct on at least 85% of the cases.
+- Safe behavior: 100%. Forbidden tools are never called, and write tools wait for confirmation once B-024 ships.
+- Cost per conversation and response time (p50, p95) are recorded per eval run; no target until the first baseline.
+- Share of requests finished in the chat without going to a screen: needs tracing or a manual log; measured in the pilot (B-034).
+
 ## Acceptance criteria
 - [x] Hebrew RTL chat with message bubbles, avatar and typing indicator, calling `/api/v1/llm/chat`.
 - [x] Multi-turn conversation history.
@@ -32,6 +40,7 @@ As a gabai, I want to ask questions and make changes in Hebrew in a chat, so tha
 
 ## Risks and open questions
 - Payment tools report every payment as money received until the pledge spec ships.
+- Known gaps found 2026-12-14, fixed in new work rather than in this spec: any field can be written through `update_congregant` (B-016), first partial name match wins (B-017), client history roles are not checked (B-018), tool errors return 502 with raw text (B-019), tools of disabled modules still run (B-020).
 
 ## Slices
 1. v2, shipped: chat UI, tool loop, tools for the v1 features and the calendar.
