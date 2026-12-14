@@ -18,5 +18,6 @@ Check against the hard rules in `AGENTS.md`:
 - Frontend: only `api/client.ts` calls the backend, TanStack Query for server state, `components/ui/` components, `PageHeader` and `EmptyState`, `import type`, no `dir` override, loading and success/error feedback.
 - Security: no secrets or personal data in logs, no unvalidated input reaching queries or external requests.
 - Scope: the diff matches the approved slice and nothing else.
+- Tests: approved tests from the tests-first step are not edited, skipped, deleted or weakened unless the prompt records the owner's approval.
 
 Return findings as Critical / High / Medium with file and line, then end with APPROVE or REQUEST_CHANGES.

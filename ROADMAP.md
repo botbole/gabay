@@ -19,6 +19,7 @@ Principle: day-to-day gabai functionality comes before deployment and polish. Au
 | 2.2.5 | Frontend redesign (Warm Heritage), before 2.3 | Pending |
 | 2.2.6 | Assistant chat history (saved conversations), frontend after 2.2.5 is merged | Pending |
 | 2.2.7 | Minimal PR CI (tests, lint, build), before 2.3 | Done |
+| 2.2.8 | Assistant safety, module on/off enforcement and evals, after 2.2.6, before 2.3 | Pending |
 | 2.3 | Financial completeness | Pending |
 | 2.4 | Smart gabai (aliya suggestions, inventory, LLM 2.0) | Pending |
 | 2.5 | Settings page and roles expansion | Pending |
@@ -34,7 +35,7 @@ Principle: day-to-day gabai functionality comes before deployment and polish. Au
 
 Implemented: modules `congregants payments aliyot seating azkarot smachot calendar llm prayer_schedule auth bulletin`; roles `admin`, `gabai`, `congregant`; JWT access plus rotating refresh cookie; rate limiting; role-scoped LLM tools; Alembic baseline; frontend login and protected routes.
 
-Planned, not in code yet: `super_admin` role, `/settings` page, `/platform` panel, audit log, `ModuleCatalog`, LLM and zmanim fields in `TenantConfig` (it currently holds branding and `enabled_modules` only), WhatsApp module, Docker, CI/CD, the assistant side panel on every screen (today chat is the `/chat` page only), saved assistant conversations (today `/llm/chat` is stateless and history lives in the page until reload).
+Planned, not in code yet: `super_admin` role, `/settings` page, `/platform` panel, audit log, `ModuleCatalog`, LLM and zmanim fields in `TenantConfig` (it currently holds branding and `enabled_modules` only), WhatsApp module, Docker, CI/CD, the assistant side panel on every screen (today chat is the `/chat` page only), saved assistant conversations (today `/llm/chat` is stateless and history lives in the page until reload), module on/off enforcement on the API and assistant (today the `TenantConfig` switch only hides the menu), assistant evals, LLM tool registry and `tool_executor`, write-tool confirmation, LLM tracing.
 
 `docs/ARCHITECTURE.md` describes the target state, not only the current state.
 
@@ -109,6 +110,14 @@ Frontend
 
 - [x] `.github/workflows/ci.yml` on pull request: backend `pytest` and a migrations check, frontend `npm run lint`, `npm run build`, `npm test`. No deploy, no scans (those stay in v3.5 Step 8).
 
+## v2.2.8 - Assistant safety and module enforcement
+
+After v2.2.5 and v2.2.6, before v2.3. Rows in `docs/product/BACKLOG.md`; decision 2026-12-14.
+- [ ] Assistant bug fixes on `fix/assistant-hardening`: field allowlist on `update_congregant` and argument errors returned to the model (B-016), history roles limited to `user`/`assistant` (B-018), tool errors returned to the model and logged instead of a raw 502 (B-019).
+- [ ] Module on/off enforcement (B-020, needs a spec): one core check, on only if on in `.env` and in the tenant switch, used by the menu, every module API call and every assistant tool.
+- [ ] Assistant eval baseline (B-021, needs `specs/assistant-evals.md`): Hebrew case set, recording dispatcher, manual runner, saved baseline.
+- [ ] Name matching (B-017): SQL search, archived excluded, candidates returned when more than one matches; measured against the baseline.
+
 ## v2.3 - Financial completeness
 
 Backend
@@ -130,6 +139,9 @@ Frontend
 - [ ] Aliya suggestion algorithm (frequency, proximity to yahrzeit or simcha, kohen/levi/israel); LLM tool `suggest_aliyot(parasha, date)`; dashboard widget and "suggest automatically" button on Aliyot.
 - [ ] Inventory: `InventoryItem` model (name, quantity, category, notes), CRUD `/synagogue/inventory`, sidebar page.
 - [ ] LLM 2.0: RAG over PDFs (bylaws, procedures, halacha), complex queries ("who did not get an aliya in six months"), halachic times inside chat answers.
+- [ ] LLM tool registry and `tool_executor` (B-023): tools declared per module in `tools.py`; one executor checks module on, role, arguments and confirmation; one module per slice.
+- [ ] Write-tool confirmation in the assistant panel (B-024), after B-023.
+- [ ] Tool result limits (B-022) and tracing with tokens, cost and latency (B-025).
 
 ## v2.5 - Settings
 
@@ -197,6 +209,7 @@ Definition of done for v3.0
 Depends on v3.0.
 - [ ] Docs: `docs/INSTALLATION.md`, `docs/UPGRADE.md`, `docs/BACKUP_RESTORE.md`, annotated `.env.example`, `CHANGELOG.md`.
 - [ ] Bootstrap: `python -m app.cli bootstrap` (first admin), or a first-run page when no admin exists; first-run wizard (synagogue name, city, admin password, optional gabai invite); sets `TenantConfig.setup_completed = true`.
+- [ ] Setup file per tenant (B-035): synagogue name and bought modules, read on first startup to fill the module switches; no manual login per install.
 - [ ] Success: a non-developer installs from `git clone` to login in under 30 minutes; upgrade without downtime.
 
 ## v3.2 - Support platform
@@ -228,6 +241,7 @@ Design layer over the v2.2 text bulletin.
 - [ ] Multi-tenancy: `tenant_id` on all models, middleware injecting it from JWT or subdomain, subdomain routing; document DB-per-tenant vs shared DB with row-level security.
 - [ ] Licensing: `License` model (Basic/Premium/Enterprise, expiry, allowed modules), `LicenseService` validating against `ModuleCatalog` (`base` = Basic+, `addon` = Premium+, `enterprise` = Enterprise only), `POST /admin/licenses`.
 - [ ] Admin panel: tenants page (super_admin), create/edit/disable synagogue, manage licenses and modules per tenant.
+- [ ] Module switches belong to the vendor (B-036): only `super_admin` turns a module on for a tenant; the synagogue admin may only hide a bought module; new modules default to off for existing tenants.
 
 ## v5.0 - QA and mobile
 

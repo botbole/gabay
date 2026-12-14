@@ -14,8 +14,11 @@ As a <gabai | admin | congregant>, I want <X> so that <Y>.
 What changes in the gabai's real work, and how we will notice (for example, a list kept outside the system is no longer needed).
 
 ## Acceptance criteria
-Testable checklist. Each item becomes a pytest case or a manual review step.
-- [ ] ...
+One row per criterion, written as Given / When / Then. The verification column names how it is proven: a test name (pytest, written and seen failing before the code), `manual` (checked by hand in the gabai pass), `eval` (assistant eval set, see `specs/assistant-evals.md`) or `review` (checked by `reviewer`). Prefer a test whenever the check can be automated. The owner approves this column together with the spec.
+
+| # | Slice | Given / When / Then | Verification |
+|---|---|---|---|
+| 1 | 1 | Given ..., when ..., then ... | `test_...` |
 
 ## Out of scope
 - ...

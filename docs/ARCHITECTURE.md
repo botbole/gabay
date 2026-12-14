@@ -84,7 +84,9 @@ Every module follows the same internal layout. No module may import from another
 graph LR
     subgraph mod [app/modules/payments/]
         meta[module.py
-name, router, llm_tools]
+name, router]
+        tools[tools.py
+assistant tools]
         api[api.py
 FastAPI Router
 Request Schemas]
@@ -101,6 +103,8 @@ SQLModel Tables]
     end
 
     registry -->|imports router from| meta
+    tools -->|register_tool| registry
+    tools --> svc
     api --> svc
     svc --> mdl
     mdl --> db
@@ -112,11 +116,47 @@ SQLModel Tables]
 - `service.py` → owns its `models.py`, fires events on the Bus
 - Cross-module references are **soft** (plain string ID, no DB foreign key)
 - Authentication is the explicit exception: `User.congregant_id` declares an optional foreign key for a future web account linked to a congregant. WhatsApp identification does not require a `User`.
+- `tools.py` declares the tools the module exposes to the assistant and registers them in the core registry (section 2a). It is imported from `module.py`.
+- **Layer rule:** domain modules (payments, congregants, ...) and channels (`llm`, later WhatsApp and MCP) depend only on `app/core`. A domain module never imports a channel, and a channel never imports a module's service. Enforced by a test (`import-linter`, backlog B-029).
 
 **Entities and roles are different concepts:**
 - Entities such as `User`, `Congregant`, and `TenantConfig` are persisted business or technical records.
 - A role is a permission label attached to an authenticated actor; it is not a business entity.
 - `TenantConfig` is the technical model presented in the product as **Synagogue settings**. Reading the public branding manifest is allowed before login; changing synagogue settings is an Admin-only operation.
+
+### 2a. Assistant tool pipeline (v2.4, backlog B-023 and B-024)
+
+Today `app/modules/llm/service.py` holds the tool schemas, the role filter and an `if` chain that imports module services. The target moves all of it into the core registry and one executor, so a new tool is declared in one place and every check runs in one place.
+
+```mermaid
+graph LR
+    chat[llm channel
+prompt, loop, history] -->|"tools_for(role, enabled)"| reg[core registry
+ToolDefinition]
+    chat -->|tool call| exec[core tool_executor
+execute_tool]
+    exec --> c1{module on?}
+    c1 -->|no| na[tool result: not available]
+    c1 -->|yes| c2{role and scope allowed?}
+    c2 -->|no| denied[tool result: not allowed]
+    c2 -->|yes| c3{"args valid? (Pydantic)"}
+    c3 -->|no| bad[tool result: argument error]
+    c3 -->|yes| c4{write tool?}
+    c4 -->|yes, not confirmed| prop[proposal shown to the user]
+    c4 -->|read, or confirmed| run[handler in module tools.py]
+    run --> cap[result capped
+rows and fields]
+    cap --> chat
+    exec -.-> trace[tracing
+tokens, cost, latency]
+```
+
+- `ToolDefinition`: `module_id`, `name`, `description`, `args_model` (Pydantic), `handler`, `roles`, `writes`. JSON schemas for the model are generated from `args_model`.
+- Errors return to the model as tool results; the client never sees raw exception text.
+- Write tools return a proposal ("record 500 for Yaakov Cohen?"); the user confirms in the assistant panel and a separate endpoint runs it.
+- Ambiguous names return a list of candidates and the model asks the user; name search runs in SQL and skips archived congregants.
+- **Evals:** `tests/evals/` holds a fixed Hebrew case set run manually against a real model with a recording dispatcher, before any change to the prompt, the tools or the model. Layers: tool choice, arguments, safe behavior (forbidden tools, pending confirmation). Not in CI.
+- **Tracing:** one trace per model call and per tool call, with tokens, cost and latency; no secrets, and personal data only as the provider decision allows.
 
 ---
 
@@ -237,6 +277,8 @@ graph TD
     EnvFile -->|"ENABLED_MODULES ceiling"| Registry
     EnvFile -->|"DB, JWT, CORS, rate limits"| Backend
     TenantCfg -->|"branding, LLM settings, zmanim city"| Backend
+    TenantCfg -->|"enabled_modules switch"| ModCheck["core module check: on in .env AND on in switch"]
+    ModCheck --> Modules
     TenantCfg -->|"overrides .env LLM and zmanim values"| Backend
     ModuleConfig -->|"prayer rules, bulletin config, aliya defaults"| Modules
 
@@ -253,6 +295,9 @@ graph TD
 - LLM: `llm_provider`, `llm_model`, `llm_api_key` (encrypted), `llm_base_url` — read first; `.env` is fallback
 - Location: `zmanim_city_name`, `zmanim_geoname_id` — read first; `.env` is fallback
 - `setup_completed` — tracks first-run onboarding completion
+- `enabled_modules` — the per-tenant module switch: what the tenant bought. A new module defaults to off (today `app/core/db.py` turned `bulletin` on for every tenant at startup; that stops for future modules). Only `super_admin` turns a module on (v3.2 `/platform`, v4.0 licensing); the synagogue admin may only hide a bought module. A setup file at install fills it on first startup (v3.1).
+
+**Module on/off (one check).** A module is on only when it is in `.env` `ENABLED_MODULES` and on in the `TenantConfig` switch. One core function decides it, and the menu, every module API call and every assistant tool use only that function (backlog B-020). Today the switch only hides the menu.
 
 **Tier 3 — Module-embedded config (inside each module, gabai-accessible)**
 - Prayer schedule rules, bulletin config, aliya pricing, seating sections
@@ -333,6 +378,7 @@ graph TD
 3. `main.py` then calls `registry.get_enabled(settings.ENABLED_MODULES)`
 4. If enabled: the module's router is mounted under `/api/v1`
 5. If disabled: the module is completely skipped — no routes, no AI tools
+6. For modules loaded in step 4, the core module check (section 5) runs on every request and every assistant tool call, so the tenant switch turns a module off without a restart
 
 ---
 
@@ -497,14 +543,17 @@ erDiagram
 | Four-tier role hierarchy | `super_admin` (product team) / `admin` (synagogue) / `gabai` (operations) / `congregant` (WhatsApp). Each tier has clearly bounded access that does not overlap. |
 | Admin-only Settings page | `TenantConfig` controls branding, LLM config, and location; only `admin` may mutate it. `super_admin` can access all tenants via `/platform`. |
 | LLM and zmanim config in TenantConfig | Rotating an API key or changing the prayer-time city should not require a server restart. `TenantConfig` overrides `.env`; `.env` is the fallback for backward compatibility. |
-| ENABLED_MODULES in .env only | Module availability is an install-time (product/licensing) decision, not a runtime toggle. The Module Catalog in code defines which modules belong to which tier; the v4.0 License model formalizes billing entitlement. |
+| `.env` ceiling plus a tenant switch | `ENABLED_MODULES` in `.env` is the install-time ceiling (every shipped module); the `TenantConfig` switch holds what the tenant bought. A module is on only when on in both, checked in one core function on every request and tool call. The Module Catalog defines tiers; the v4.0 License model formalizes billing entitlement. |
+| Tool registry in core, tools declared per module | A new assistant tool is declared once, in its module's `tools.py`; module-on, role, argument and confirmation checks run in one executor. |
+| Write tools need explicit confirmation | A model mistake must not reach the database; the user confirms each write proposal. |
+| Evals gate prompt and model changes | Model behavior cannot be proven by unit tests; a fixed case set shows whether a change made the assistant better or worse. |
 | Module Catalog in code, not DB | The catalog is product-defined, not user-defined. `super_admin` can read and set defaults; creating new module entries requires a code deployment. |
 | Separate Support Platform panel | The Gabay product team needs visibility across all synagogue installations without SSH access. `/platform` is accessible only to `super_admin` and is completely separate from the per-synagogue UI. |
 | Phone-scoped WhatsApp identity | Verified phone → `Congregant` → server-enforced `congregant_id`, without requiring registration or a `User`. |
 | Rotated refresh sessions | Supports real logout, server-side revocation, and refresh-token reuse detection. |
 | AWS ECS Fargate for v3.0 | Most common cloud ecosystem with managed containers and no Kubernetes operational burden. |
 | Separate frontend and backend images | Supports nginx static delivery while keeping the FastAPI runtime independently deployable. |
-| Dynamic LLM tools | Disabled modules are completely invisible to the AI assistant. |
+| Dynamic LLM tools | Disabled modules are completely invisible to the AI assistant, through the same module check as the API. |
 | Assistant as a global side panel | The gabai can ask while working on any page; `/chat` remains a full-page view of the same component. |
 | Private server-side conversations | Chats follow the user across devices, stay private to their owner, and can be truly deleted because they may contain personal data. |
 | React Native for Mobile | Reuses 90% of existing API layer; single codebase for Android and iOS. |

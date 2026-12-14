@@ -42,7 +42,7 @@ Verify in `ROADMAP.md` ("Implemented vs planned"; grep it, do not read the whole
 
 ## Definition of done
 
-- Touched module's tests pass; new behavior has a test (pytest + httpx `AsyncClient`, fixtures in `tests/conftest.py`).
+- Touched module's tests pass; new behavior has a test (pytest + httpx `AsyncClient`, fixtures in `tests/conftest.py`). Full lane: approved tests-first tests are not changed without the user's approval.
 - Frontend changed: `npm run lint` and `npm run build` pass.
 - Schema changed: follow `docs/agent/backend.md` (migrations).
 - Update `ROADMAP.md` status lines only when a milestone item completes.
@@ -66,7 +66,7 @@ Verify in `ROADMAP.md` ("Implemented vs planned"; grep it, do not read the whole
 
 Full lane (procedure: `docs/product/WORKFLOW.md`; the main agent is the coordinator, agents in `.claude/agents/`):
 1. `pm` writes `docs/product/specs/<feature>.md`. Stop and wait for the user to approve it.
-2. `developer` builds one slice. `tester` and `reviewer` then run in parallel.
+2. Tests first: `developer` in tests-only mode writes the slice's approved tests and shows them failing; the user reviews them. Then `developer` builds the slice until they pass. `tester` and `reviewer` then run in parallel.
 3. Fix loop runs at most twice, then report to the user.
 
 - Subagents start with no context: pass the spec path, the slice, the acceptance criteria and the files in scope.

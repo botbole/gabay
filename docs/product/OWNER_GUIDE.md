@@ -37,7 +37,7 @@ The role files are in `.claude/agents/`. Cursor and Claude Code both read them. 
 |---|---|---|
 | coordinator | The main chat. It calls the roles and passes results along | everything, when you allow it |
 | `pm` | Challenges the request, writes and slices the spec, updates the backlog and decisions | `docs/product/` and `CHANGELOG.md` when asked |
-| `developer` | Builds one approved slice, with its tests | code and tests |
+| `developer` | Writes the approved tests first (tests-only mode), then builds one approved slice until they pass | code and tests |
 | `tester` | Checks the slice against the spec's acceptance criteria | read-only |
 | `reviewer` | Checks the diff against the hard rules in `AGENTS.md` | read-only |
 
@@ -107,9 +107,11 @@ The lane rule itself is in `WORKFLOW.md` ("Lanes"). If this summary and that sec
 
 1. **Log it.** A new idea, bug or gap becomes a row in `BACKLOG.md` (type `idea`, `bug` or `gap`), with a phase when known. No spec yet. Items already listed under a `ROADMAP.md` phase can skip this.
 2. **Pick one.** Choose one backlog row or one item already in a `ROADMAP.md` phase. Both are valid sources.
-3. **Spec.** `pm` writes the spec with status `draft`, cut into slices of one or two days. (Small-lane changes never get here.)
-4. **Approve.** You read it, answer the schema, sign-in and money questions, and set the status to `approved`.
-5. **Build one slice.** `developer` writes the code and that slice's tests together.
+3. **Spec.** `pm` writes the spec with status `draft`, cut into slices of one or two days. Each acceptance criterion is written as Given / When / Then, with a verification column: a test name, `manual`, `eval` or `review`. (Small-lane changes never get here.)
+4. **Approve.** You read it, answer the schema, sign-in and money questions, approve the list of tests in the verification column, and set the status to `approved`.
+5. **Tests first, then build one slice.**
+   - **Tests first.** `developer` runs in tests-only mode: it writes only the tests named in the slice's verification column, no implementation, runs them and shows each one failing for the right reason ("red"). You look at the tests and the failure reasons.
+   - **Build.** `developer` writes the code until those tests pass ("green"), plus tests for any behavior beyond the list. Approved tests are never changed, skipped or weakened without your OK.
 6. **Check.** `tester` and `reviewer` run in parallel. If they find problems, the slice goes back to `developer`. After two failed rounds, the coordinator stops and reports to you.
    - **Second reviewer** (only for slices touching sign-in, permissions, money or the schema): before committing, run the reviewer on a model from another company and paste its report back. Fixes count toward the same two rounds.
 7. **Gabai pass.** You use the slice on realistic data and decide: accepted, fix or drop. Write the result in the spec's "Gabai pass" section. This happens for every slice, and nothing is committed before "accepted".
@@ -127,6 +129,7 @@ Ideas, bugs and gaps that come up during steps 5 to 8 go to the backlog. They do
 | Small change (small lane) | You, coordinator does it | "Small change: <what>" (no subagents, no spec) |
 | Write a spec | `pm` | "Use the pm agent to write a spec for B-001" |
 | Approve | You | Edit the spec, then "The spec is approved, decisions: ..." |
+| Tests first (red) | `developer` in tests-only mode | See "Chat 2a" in the prompt flow |
 | Build, test, review | coordinator, `developer`, `tester`, `reviewer` | `/run-phase docs/product/specs/pledge-paid.md` |
 | Second reviewer (risky slices) | You, in Cursor with a non-Claude model, or in Antigravity | Cursor: "Run the reviewer agent with model X on the current diff for slice 1 of `docs/product/specs/pledge-paid.md`". Antigravity: "Read `.claude/agents/reviewer.md` and follow it exactly on `git diff` for that slice. Do not edit files." Then paste the report into the main chat |
 | Gabai pass | You | Use the app, then "Slice 1 accepted" (or "fix: ...") |
@@ -164,7 +167,25 @@ The spec is approved. Decisions: <answers>.
 Commit the spec on main and push.
 ```
 
-**Chat 2 — one slice** (new chat, after the spec is on `main`).
+**Chat 2a — tests first** (new chat, after the spec is on `main`). Run on the feature branch.
+
+```text
+Spec: docs/product/specs/<feature>.md (approved). Slice: <number>.
+Branch: feat/<name> from up-to-date main.
+Use the developer agent in tests-only mode.
+Write ONLY the tests listed in the verification column for this slice, in tests/<file>.py.
+Do not write any implementation.
+Run them and show that they fail, and why.
+Do not commit unless I ask.
+```
+
+Read the tests and the failure reasons. Then, if they are right:
+
+```text
+The tests for slice <number> are approved.
+```
+
+**Chat 2 — one slice** (same chat as 2a, or a new chat on the same branch).
 
 ```text
 Spec: docs/product/specs/<feature>.md (approved).
@@ -270,8 +291,9 @@ Small rules:
 
 ### Next action
 
-The frontend redesign (v2.2.5) runs first; pledge vs paid waits for it (`DECISIONS.md`, 2026-11-16).
+The frontend redesign (v2.2.5) runs first (`DECISIONS.md`, 2026-11-16 and 2026-12-14). Then v2.2.6 as planned, then v2.2.8 (assistant safety and module enforcement), then pledge vs paid (v2.3).
 
-1. "Use the pm agent to write a spec for the v2.2.5 frontend redesign from its `ROADMAP.md` section and the plan in `.cursor/plans/`."
-2. Review the spec and set it to `approved`. Commit it on `main`.
-3. On a `feat/frontend-redesign` branch, run `/run-phase` on that spec for the first slice (F0b).
+1. On a `feat/frontend-redesign` branch, run `/run-phase` on `specs/frontend-redesign.md` (approved) for the next slice (F0b). This spec was approved before tests-first and keeps its checklist.
+2. After v2.2.5 and v2.2.6: fix B-016, B-018 and B-019 on `fix/assistant-hardening` (bug fixes, no new spec; one approved test per bug first; full-lane review and the second reviewer).
+3. `pm` writes the specs for B-020 (module on/off enforcement) and B-021 (`specs/assistant-evals.md`). Approve, then build each; record the eval baseline.
+4. Fix B-017 (name matching) and compare with the baseline. Then v2.3.

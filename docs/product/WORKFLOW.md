@@ -9,7 +9,7 @@ The coordinator is the main chat agent, guided by `AGENTS.md`. In the full lane 
 | Role | Does | Edits |
 |---|---|---|
 | `pm` | Challenges the request, writes the spec, slices it, updates backlog and decisions | `docs/product/**` and `CHANGELOG.md` when asked |
-| `developer` | Implements one approved slice with tests | code and tests |
+| `developer` | Writes the approved tests first (tests-only mode), then implements one approved slice until they pass | code and tests |
 | `tester` | Verifies the slice against acceptance criteria | read-only |
 | `reviewer` | Reviews the diff against the hard rules | read-only |
 
@@ -65,8 +65,11 @@ Features that shipped before this workflow (v1 to v3.0 steps 0-3) each have a sp
 Example: pledge vs paid is backlog row B-001, belongs to phase v2.3, and has the spec `specs/pledge-paid.md`.
 1. **Waiting line.** A new idea, bug or gap goes to `BACKLOG.md` first, ranked, with a type and a phase when known. No spec yet. Items already on the roadmap or the backlog start at step 2.
 2. **Pick one.** One backlog row, or one item already listed under a phase in `ROADMAP.md`. Both are valid sources; the roadmap is the plan, the backlog is the ranked order.
-3. **Spec.** Full lane only: `pm` writes one feature spec, status `draft`, naming the phase, cut into slices of one or two days. The owner approves it. No code yet. Small-lane changes skip steps 3 to 6 and follow "Lanes" below.
-4. **Build one slice.** `developer` writes the code and that slice's tests together. `tester` checks the acceptance criteria and `reviewer` checks the rules, in parallel. A slice touching auth/authz, money or the schema also gets a second reviewer before it is committed: the owner runs the `reviewer` prompt on a model from another company and pastes the report back. Its fixes count toward the same two fix rounds.
+3. **Spec.** Full lane only: `pm` writes one feature spec, status `draft`, naming the phase, cut into slices of one or two days. Acceptance criteria are Given / When / Then, each with a verification type: a test name, `manual`, `eval` or `review`. The owner approves the spec, including that list of tests. No code yet. Small-lane changes skip steps 3 to 6 and follow "Lanes" below.
+4. **Tests first, then build one slice.**
+   - **Tests first (red).** `developer` in tests-only mode writes only the tests named in the slice's verification column, no implementation, runs them and reports why each fails. The owner reviews the tests and the failure reasons.
+   - **Build (green).** `developer` writes the code until the approved tests pass, and adds tests only for behavior beyond the list. Approved tests are not edited, skipped, deleted or weakened without the owner's approval.
+   - **Check.** `tester` checks the acceptance criteria and `reviewer` checks the rules, in parallel. A slice touching auth/authz, money or the schema also gets a second reviewer before it is committed: the owner runs the `reviewer` prompt on a model from another company and pastes the report back. Its fixes count toward the same two fix rounds.
 5. **Gabai pass.** The owner uses the slice on realistic data and decides: accepted, fix or drop. The result is written in the spec's "Gabai pass" section. Nothing is committed before "accepted".
 6. **Close the slice.** Changelog line; decisions if a real choice was made; commit and push. After slice 1, open a draft PR (see "Git"). The next slice starts again at step 4.
 7. **Phase.** When every item in the phase is finished, mark it done in `ROADMAP.md`. A brand-new phase is an owner decision made before step 3, and it is rare.
@@ -97,14 +100,17 @@ If unsure, ask which lane. Anything on the "ask before" list in `AGENTS.md` is n
 
 ## Definition of Ready (before building)
 - Spec exists in `docs/product/specs/` with status `approved`.
-- Acceptance criteria are testable.
+- Acceptance criteria are Given / When / Then, each with a verification type (test name, `manual`, `eval`, `review`).
+- The owner has approved the list of tests with the spec.
+- Transition: specs approved before 2026-12-14 (`frontend-redesign.md`) keep their checklist and skip the tests-first step. Full-lane bug fixes without a spec use one test per bug, named by the coordinator and approved by the owner before the fix.
 - Schema, auth and dependency decisions are answered by the owner.
 - A schema change has its own Alembic revision, reviewed by a human, and the owner approves the spec's schema section before `developer` runs or applies it.
 - The approved spec is committed on `main` before `feat/<name>` is created (or committed on the feature branch itself), so `developer` finds it on the branch.
 - The slice fits one or two days.
 
 ## Definition of Done (per slice)
-- All acceptance criteria pass (tester report).
+- All acceptance criteria pass (tester report): every criterion has a test that really asserts it, and `manual` criteria are checked by hand.
+- Approved tests from the tests-first step are unchanged, or each change has the owner's approval.
 - Reviewer returns APPROVE.
 - Slice touches auth/authz, money or the schema: the second reviewer's report (another company's model) is pasted and its findings are resolved.
 - The owner's gabai pass is recorded in the spec as accepted.
