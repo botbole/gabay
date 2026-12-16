@@ -109,6 +109,40 @@ async def test_public_allowlist_remains_accessible(client, admin_session, auth_p
     assert (await client.post("/api/v1/auth/logout")).status_code == 200
 
 
+async def test_health_live_is_public(client):
+    response = await client.get("/health/live")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+async def test_health_ready_is_public_and_ready(client):
+    response = await client.get("/health/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+
+
+async def test_health_ready_returns_503_without_details_when_db_fails(
+    client,
+    monkeypatch,
+    caplog,
+):
+    import main
+
+    secret_detail = "db-host-secret could not connect"
+
+    def failing_session():
+        raise RuntimeError(secret_detail)
+
+    monkeypatch.setattr(main, "get_session", failing_session)
+
+    response = await client.get("/health/ready")
+    assert response.status_code == 503
+    assert response.json() == {"status": "not ready"}
+    assert secret_detail not in response.text
+    assert "Readiness check failed: RuntimeError" in caplog.text
+    assert all(record.exc_info is None for record in caplog.records)
+
+
 def test_tenant_service_rechecks_admin_role():
     gabai = User(
         username="gabai",

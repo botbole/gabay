@@ -199,6 +199,8 @@ The backend authentication contract is implemented in `app/modules/auth/`. The f
 
 **Public endpoint contract:**
 - `GET /health`
+- `GET /health/live` (liveness: process is up; alias of `/health`)
+- `GET /health/ready` (readiness: database answers `SELECT 1`; 503 `{"status": "not ready"}` with no error details otherwise)
 - `GET /api/v1/config` for pre-login branding
 - `POST /api/v1/auth/register` only while no users exist
 - `POST /api/v1/auth/login`
