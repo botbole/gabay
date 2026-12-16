@@ -139,7 +139,8 @@ async def test_health_ready_returns_503_without_details_when_db_fails(
     assert response.status_code == 503
     assert response.json() == {"status": "not ready"}
     assert secret_detail not in response.text
-    assert "Readiness check failed" in caplog.text
+    assert "Readiness check failed: RuntimeError" in caplog.text
+    assert all(record.exc_info is None for record in caplog.records)
 
 
 def test_tenant_service_rechecks_admin_role():

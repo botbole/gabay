@@ -85,8 +85,9 @@ def health_ready():
         with get_session() as session:
             session.exec(text("SELECT 1"))
         return {"status": "ready"}
-    except Exception:  # noqa: BLE001
-        logger.exception("Readiness check failed: database unreachable")
+    except Exception as exc:  # noqa: BLE001
+        # One line, no traceback: probes poll every few seconds during an outage.
+        logger.warning("Readiness check failed: %s: %s", type(exc).__name__, exc)
         return JSONResponse(status_code=503, content={"status": "not ready"})
 
 
