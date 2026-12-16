@@ -73,7 +73,7 @@ Alternatives: tokens in localStorage; long-lived sessions.
 Reason: limits damage from script injection and makes a stolen refresh token detectable.
 
 ### v3.0 - Public endpoints are an explicit allowlist
-Only `/health`, `GET /api/v1/config`, login, refresh and the one-time bootstrap are public.
+Only `/health`, `/health/live`, `/health/ready`, `GET /api/v1/config`, login, refresh and the one-time bootstrap are public.
 Alternatives: protect routes one by one.
 Reason: a new router is protected by default; forgetting a check cannot expose data.
 
@@ -201,3 +201,8 @@ Options: OpenAI default region; OpenAI with EU data residency; Azure OpenAI in a
 
 ### 2026-12-14 - OPEN: deploy platform
 Options: keep AWS ECS Fargate with RDS (the v3.0 entry above); Railway or Render with managed PostgreSQL; a single VPS with Docker Compose. Vercel is ruled out for the backend (no disk, in-memory rate limit, long tool loops); it could host the frontend only. Choosing anything but AWS reverses the v3.0 entry. Docker and PostgreSQL (v3.0 Steps 5-6) do not depend on this. Owner to decide before v3.0 Step 7.
+
+### 2026-12-16 - Health endpoints are an exception to the response envelope
+`/health`, `/health/live` and `/health/ready` return a bare `{"status": ...}` body, not `{ success, message, data }`. `/health/ready` returns 503 `{"status": "not ready"}` with no error details; the cause goes to the server log only.
+Alternatives: wrap probe bodies in the envelope.
+Reason: load balancers and orchestrators read the status code and expect a plain body; the endpoints are infrastructure, not API.

@@ -506,7 +506,7 @@ Tier 3 – Congregant / מתפלל (v3.5)           → שירות עצמי What
 - [ ] `docs/BACKUP.md`: גיבוי ידני בטוח של `gabay.db`, integrity check והצפנה
 - [ ] גיבוי אוטומטי של PostgreSQL, retention ואחסון off-site
 - [ ] תרגיל restore מתועד לסביבה חדשה; גיבוי שלא שוחזר אינו נחשב מאומת
-- [ ] `/health/live` לתהליך ו-`/health/ready` לחיבור DB ללא קריאת LLM חיצונית
+- [x] `/health/live` לתהליך ו-`/health/ready` לחיבור DB ללא קריאת LLM חיצונית (הוקדם, v2.x)
 - [ ] Error tracking, uptime monitor והתראות לכשלי readiness, migration ו-backup
 - [ ] Runbook לתקלות, שחזור, החלפת secrets ו-rollback
 

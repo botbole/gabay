@@ -5,10 +5,13 @@ FastAPI application entry point.
 Modules are loaded dynamically from the Module Registry based on ENABLED_MODULES.
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 # ── Import all modules so their models are registered with SQLModel
 # and their definitions are registered with the ModuleRegistry.
@@ -29,8 +32,10 @@ import app.core.tenant  # noqa: F401
 
 from app.api.v1.config import router as config_router
 from app.core.config import settings
-from app.core.db import create_db_and_tables
+from app.core.db import create_db_and_tables, get_session
 from app.core.registry import registry
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -64,8 +69,25 @@ for module in registry.get_enabled(settings.ENABLED_MODULES):
 
 
 @app.get("/health", tags=["health"])
+@app.get("/health/live", tags=["health"])
 async def health_check():
     return {"status": "ok", "app": settings.APP_NAME, "version": settings.APP_VERSION}
+
+
+@app.get("/health/ready", tags=["health"])
+def health_ready():
+    """Readiness probe: 200 when the database answers, 503 otherwise.
+
+    Plain ``def`` on purpose: the DB call is sync, so FastAPI runs it in the
+    thread pool. The response never carries error details; they go to the log.
+    """
+    try:
+        with get_session() as session:
+            session.exec(text("SELECT 1"))
+        return {"status": "ready"}
+    except Exception:  # noqa: BLE001
+        logger.exception("Readiness check failed: database unreachable")
+        return JSONResponse(status_code=503, content={"status": "not ready"})
 
 
 if __name__ == "__main__":

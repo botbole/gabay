@@ -5,6 +5,7 @@ User-facing changes in plain language, newest first. Written at the end of each 
 ## Unreleased
 
 ### Added
+- Health probes for hosting: `/health/live` (server is up) and `/health/ready` (database reachable), both public.
 - Product workflow: role-based agents, specs, backlog and decision log (internal tooling, no user impact).
 
 ## Shipped before this workflow

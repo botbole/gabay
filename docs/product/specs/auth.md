@@ -13,7 +13,7 @@ Without sign-in, anyone who reaches the server can read and change congregant an
 As an admin, I want users to sign in with a role that limits what they can see and do, so that congregant and financial data are protected on every channel (UI, API, LLM).
 
 ## Acceptance criteria
-- [x] Public endpoints are an explicit allowlist: `/health`, `GET /api/v1/config`, login, refresh and the one-time bootstrap.
+- [x] Public endpoints are an explicit allowlist: `/health`, `/health/live`, `/health/ready`, `GET /api/v1/config`, login, refresh and the one-time bootstrap.
 - [x] Roles: `admin`, `gabai`, `congregant` (optional `User.congregant_id`).
 - [x] Passwords hashed with Argon2id; the first admin is created once through bootstrap, after which only an admin creates users.
 - [x] Login, refresh and logout; short-lived access JWT plus a rotating refresh token with reuse detection; logout revokes the session.

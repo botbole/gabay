@@ -47,6 +47,7 @@ Planned, not in code yet: `super_admin` role, `/settings` page, `/platform` pane
 - v1.5: `app/core/registry.py`, `app/core/hooks.py`, `TenantConfig`, `GET/PATCH /api/v1/config`, monolith split into `app/modules/*`, soft IDs between modules, dynamic sidebar and CSS variables from config.
 - v2.1: `PrayerRule` and `SpecialDay` models, time calculation from anchors plus zmanim, schedule/week/generate endpoints, rule editor with drag and drop, Dashboard card, LLM tool `get_prayer_times`, tests.
 - v3.0 steps 0, 1, 1.5, 2, 3: endpoint allowlist, `User` and `RefreshSession`, Argon2id, bootstrap-once register, login/refresh/logout, `require_roles`, service-level authorization, frontend `AuthContext` and token handling, server-side scope model, scoped LLM tools, rate limits with uniform 429.
+- v3.0 step 9 (done early, v2.x): `/health/live` and `/health/ready` probes.
 
 ## v2.2 - Weekly bulletin (open items)
 
@@ -194,7 +195,8 @@ Step 8 - CI/CD
 
 Step 9 - backup and operations
 - [ ] `docs/BACKUP.md`, automated PostgreSQL backups with retention and off-site copy, documented restore drill.
-- [ ] `/health/live` and `/health/ready` (DB only, no external LLM calls); error tracking, uptime monitor, alerts; runbook.
+- [x] `/health/live` and `/health/ready` (DB only, no external LLM calls). Done early in v2.x.
+- [ ] Error tracking, uptime monitor, alerts; runbook.
 
 Definition of done for v3.0
 - [ ] Without JWT every sensitive endpoint returns 401; unauthorized role gets 403; role matrix tests pass for admin, gabai, congregant.
