@@ -20,3 +20,6 @@ server_out.txt
 server_err.txt
 # Generated on demand from OWNER_GUIDE.md
 docs/product/OWNER_GUIDE.pdf
+# Learning-session inbox (temporary files)
+inbox/*
+!inbox/README.md
