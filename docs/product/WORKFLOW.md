@@ -51,6 +51,10 @@ Rule of thumb: fits the small lane → small (no spec, no subagents). Otherwise 
 
 Bugs found by `tester` or CI during the current slice go back to `developer` in the fix loop. Only bugs outside the current slice are logged in the backlog.
 
+## Inbox
+
+Items found in learning sessions (ideas, gaps, decisions) are dropped as temporary files in `inbox/` first, then processed into `BACKLOG.md` and `DECISIONS.md` on request. Processing never implements anything. Format and steps: `inbox/README.md`.
+
 ## Flow for work already built
 
 Features that shipped before this workflow (v1 to v3.0 steps 0-3) each have a spec with status `done`.
