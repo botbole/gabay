@@ -109,7 +109,7 @@ Frontend
 
 ## v2.2.7 - Minimal PR CI
 
-- [x] `.github/workflows/ci.yml` on pull request: backend `pytest` and a migrations check, frontend `npm run lint`, `npm run build`, `npm test`. No deploy, no scans (those stay in v3.5 Step 8).
+- [x] `.github/workflows/ci.yml` on pull request: backend `pytest` and a migrations check, frontend `npm run lint`, `npm run build`, `npm test`. No deploy, no scans (those stay in v3.0 Step 8).
 
 ## v2.2.8 - Assistant safety and module enforcement
 
@@ -137,7 +137,7 @@ Frontend
 
 ## v2.4 - Smart gabai
 
-- [ ] Aliya suggestion algorithm (frequency, proximity to yahrzeit or simcha, kohen/levi/israel); LLM tool `suggest_aliyot(parasha, date)`; dashboard widget and "suggest automatically" button on Aliyot.
+- [ ] Aliya suggestion algorithm (frequency, proximity to yahrzeit or simcha, kohen/levi/israel); LLM tool `suggest_aliyot(parasha, date)`; dashboard widget and "suggest automatically" button on Aliyot. The widget replaces or extends the dashboard's "no aliya for a long time" list (B-042), if built.
 - [ ] Inventory: `InventoryItem` model (name, quantity, category, notes), CRUD `/synagogue/inventory`, sidebar page.
 - [ ] LLM 2.0: RAG over PDFs (bylaws, procedures, halacha), complex queries ("who did not get an aliya in six months"), halachic times inside chat answers.
 - [ ] LLM tool registry and `tool_executor` (B-023): tools declared per module in `tools.py`; one executor checks module on, role, arguments and confirmation; one module per slice.
