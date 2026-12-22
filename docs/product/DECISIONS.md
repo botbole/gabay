@@ -206,3 +206,31 @@ Options: keep AWS ECS Fargate with RDS (the v3.0 entry above); Railway or Render
 `/health`, `/health/live` and `/health/ready` return a bare `{"status": ...}` body, not `{ success, message, data }`. `/health/ready` returns 503 `{"status": "not ready"}` with no error details; the cause goes to the server log only.
 Alternatives: wrap probe bodies in the envelope.
 Reason: load balancers and orchestrators read the status code and expect a plain body; the endpoints are infrastructure, not API.
+
+### 2026-12-23 - Inbox files are archived, not deleted; two tracks for decisions
+Learning-derived items (session, article, video) go through `inbox/`, then to `BACKLOG.md` or this file, then the inbox file moves to `docs/product/inbox-archive/` with the date in its name. Decisions made directly while working with Claude Code go straight here and never pass through `inbox/`. Each is recorded once; the archived item only points to the entry. The archive is ignored by git because the repo is public, so it exists only on the owner's machine. Owner accepted.
+Alternatives: delete processed files; commit the archive (proposed in the inbox item).
+Reason: keeps the examples and reasoning behind learning-derived items without publishing them.
+
+### 2026-12-23 - The audit log comes before the pilot and stores changed fields only
+Covers every write by a user or the assistant; no chat text (B-039). Schema is approved only with its spec. Owner accepted.
+Alternatives: wait for v3.2 platform audit; store whole records.
+Reason: with real money the gabai must be able to answer who entered what; storing less keeps less personal data.
+
+### 2026-12-23 - Dashboard stage 1 does not get a v2.2.9 before v2.3
+It stays in the backlog (B-042). Admin and gabai see donation figures and names, as today; congregants see none. Owner accepted.
+Alternatives: a small v2.2.9 slice before v2.3; donation figures for admin only.
+Reason: it would delay the pledge work (pain 3) and needs new endpoints.
+
+### 2026-12-23 - An external Gemini reviewer does not replace the manual second reviewer
+Gemini in CI is tried later (B-028). Slices touching auth, money or schema keep the manual reviewer. Owner accepted.
+Alternatives: replace the manual reviewer; no external reviewer.
+Reason: the automatic reviewer has not proved itself, and it sends code to a third party.
+
+### 2026-12-23 - Async database access is decided at v3.0 Step 6
+`asyncio.to_thread` or `AsyncSession` is chosen with the PostgreSQL work (B-038). Owner accepted.
+Alternatives: change now.
+Reason: one synagogue on SQLite does not feel the blocking.
+
+### 2026-12-23 - OPEN: should the assistant keep the current focus as server-side state
+Options: keep the active filter per conversation and inject it each turn; rely on history and the prompt. Changing the "last N messages" rule of 2026-11-03 needs a new entry. Measure with multi-turn evals (B-021) first.

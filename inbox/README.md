@@ -29,4 +29,4 @@ When asked to process the inbox:
 4. Mark each processed item `ADDED`.
 5. Do not implement anything.
 
-After the owner approves the diff, delete the processed inbox file.
+After the owner approves the diff, do not delete the processed inbox file: move it to `docs/product/inbox-archive/` with the date (YYYY-MM-DD) at the start of its name. The archive is ignored by git because the repo is public.
